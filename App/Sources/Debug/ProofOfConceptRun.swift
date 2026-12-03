@@ -114,6 +114,47 @@ enum ProofOfConceptRun {
         }
     }
 
+    /// `--poc-focus-report <file>` walks the Settings window's key-view loop off screen, the way
+    /// Tab does (Shift-Tab with `--poc-focus-backwards`), and records for each stop whether the
+    /// focused control is inside the visible part of the scroll view. Then quits.
+    /// Focus is always visible only if both `hiddenStops` and `unknownStops` are 0.
+    /// Pass `-AppleKeyboardUIMode 2` so every control takes part, whatever the system setting.
+    static func writeFocusReportIfRequested(arguments: [String], settings: SettingsWindowController) {
+        guard let output = value(after: "--poc-focus-report", in: arguments) else { return }
+        let backwards = arguments.contains("--poc-focus-backwards")
+        let window = settings.makeWindow()
+        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+        window.orderFront(nil)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            var stops: [[String: Any]] = []
+            for index in 0..<60 {
+                if backwards { window.selectPreviousKeyView(nil) } else { window.selectNextKeyView(nil) }
+                try? await Task.sleep(for: .milliseconds(50))
+                var stop: [String: Any] = ["index": index]
+                if let view = window.firstResponder as? NSView, let scroll = view.enclosingScrollView {
+                    let frame = view.convert(view.bounds, to: nil)
+                    let visibleArea = scroll.convert(scroll.bounds, to: nil)
+                    stop["frameInWindow"] = NSStringFromRect(frame)
+                    stop["visible"] = visibleArea.contains(frame)
+                    stop["scrollOffset"] = scroll.documentVisibleRect.origin.y
+                } else {
+                    stop["visible"] = NSNull()
+                }
+                stops.append(stop)
+            }
+            write([
+                "fullKeyboardAccess": NSApp.isFullKeyboardAccessEnabled,
+                "backwards": backwards,
+                "hiddenStops": stops.filter { $0["visible"] as? Bool == false }.count,
+                // Focus on something that isn't a view inside the scroll view can't be judged, so it never counts as visible.
+                "unknownStops": stops.filter { $0["visible"] is NSNull }.count,
+                "stops": stops,
+            ], to: output)
+            NSApp.terminate(nil)
+        }
+    }
+
     /// `--poc-diagnostics <file>`: writes the "Copy Diagnostics…" text without showing the dialog.
     static func writeDiagnosticsIfRequested(
         arguments: [String], shortcuts: ShortcutController, pause: PauseController,

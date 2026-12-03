@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ProofOfConceptRun.writeShortcutReportIfRequested(arguments: CommandLine.arguments, shortcuts: shortcuts, pause: pause)
         ProofOfConceptRun.renderOnboardingIfRequested(arguments: CommandLine.arguments, shortcuts: shortcuts)
         ProofOfConceptRun.renderSettingsIfRequested(arguments: CommandLine.arguments, settings: settings)
+        ProofOfConceptRun.writeFocusReportIfRequested(arguments: CommandLine.arguments, settings: settings)
         ProofOfConceptRun.writeUpdateCheckIfRequested(arguments: CommandLine.arguments, updates: updates)
         ProofOfConceptRun.writeDiagnosticsIfRequested(
             arguments: CommandLine.arguments, shortcuts: shortcuts, pause: pause,
