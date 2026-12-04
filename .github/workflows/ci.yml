@@ -79,5 +79,14 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate
 
-      - name: UI tests (VoiceOver labels and values)
+      # Tab only reaches buttons and checkboxes with Keyboard navigation on; apps read it at launch.
+      - name: Turn on Keyboard navigation
+        run: |
+          defaults write -g AppleKeyboardUIMode -int 2
+          defaults read -g AppleKeyboardUIMode
+
+      - name: UI tests (VoiceOver labels and values, keyboard navigation)
+        env:
+          # Passed to the test runner as REQUIRE_KEYBOARD_NAVIGATION: fail, don't skip, if the setting is off.
+          TEST_RUNNER_REQUIRE_KEYBOARD_NAVIGATION: "1"
         run: xcodebuild -project Zuntrio.xcodeproj -scheme ZuntrioUITests -destination 'platform=macOS' -derivedDataPath build test
