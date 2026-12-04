@@ -118,7 +118,8 @@ enum ProofOfConceptRun {
     /// Tab does (Shift-Tab with `--poc-focus-backwards`), and records for each stop whether the
     /// focused control is inside the visible part of the scroll view. Then quits.
     /// Focus is always visible only if both `hiddenStops` and `unknownStops` are 0.
-    /// Pass `-AppleKeyboardUIMode 2` so every control takes part, whatever the system setting.
+    /// Buttons and checkboxes only take part with Keyboard navigation on in System Settings; the report
+    /// says so in `fullKeyboardAccess`.
     static func writeFocusReportIfRequested(arguments: [String], settings: SettingsWindowController) {
         guard let output = value(after: "--poc-focus-report", in: arguments) else { return }
         let backwards = arguments.contains("--poc-focus-backwards")

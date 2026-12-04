@@ -6,11 +6,24 @@ final class KeyboardNavigationUITests: XCTestCase {
     /// One more than the controls in Settings, so Tab wraps around once.
     private let stops = 46
 
+    /// Tab only reaches buttons and checkboxes with System Settings → Keyboard → Keyboard navigation on
+    /// (`defaults write -g AppleKeyboardUIMode -int 2`, read by apps at launch). A launch argument can't
+    /// switch it on. Without it the tests are skipped, or fail where REQUIRE_KEYBOARD_NAVIGATION is set (CI).
+    private func requireKeyboardNavigation() throws {
+        let mode = UserDefaults.standard.integer(forKey: "AppleKeyboardUIMode")
+        guard mode & 2 == 0 else { return }
+        let message = "Keyboard navigation is off (AppleKeyboardUIMode = \(mode)); turn it on in System Settings → Keyboard"
+        guard ProcessInfo.processInfo.environment["REQUIRE_KEYBOARD_NAVIGATION"] == nil else {
+            XCTFail(message)
+            return
+        }
+        throw XCTSkip(message)
+    }
+
     private func launchSettings() -> (XCUIApplication, XCUIElement) {
         continueAfterFailure = true
         let app = XCUIApplication()
-        // -AppleKeyboardUIMode 2: Tab reaches every control, whatever "Keyboard navigation" is set to.
-        app.launchArguments = ["--ui-testing", "--ui-testing-show", "settings", "-AppleKeyboardUIMode", "2"]
+        app.launchArguments = ["--ui-testing", "--ui-testing-show", "settings"]
         app.launch()
         return (app, app.windows["Zuntrio Settings"])
     }
@@ -19,7 +32,8 @@ final class KeyboardNavigationUITests: XCTestCase {
         window.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
     }
 
-    private func assertFocusStaysVisible(modifiers: XCUIElement.KeyModifierFlags, direction: String) {
+    private func assertFocusStaysVisible(modifiers: XCUIElement.KeyModifierFlags, direction: String) throws {
+        try requireKeyboardNavigation()
         let (app, window) = launchSettings()
         XCTAssertTrue(window.waitForExistence(timeout: 10), "Settings window didn't open")
 
@@ -48,10 +62,10 @@ final class KeyboardNavigationUITests: XCTestCase {
     }
 
     func testTabKeepsTheFocusedControlVisible() throws {
-        assertFocusStaysVisible(modifiers: [], direction: "Tab")
+        try assertFocusStaysVisible(modifiers: [], direction: "Tab")
     }
 
     func testShiftTabKeepsTheFocusedControlVisible() throws {
-        assertFocusStaysVisible(modifiers: .shift, direction: "Shift-Tab")
+        try assertFocusStaysVisible(modifiers: .shift, direction: "Shift-Tab")
     }
 }
